@@ -11,7 +11,8 @@ const envSchema = z.object({
   CLIENT_URL: z.string().optional(),
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
-  CLOUDINARY_API_SECRET: z.string().optional()
+  CLOUDINARY_API_SECRET: z.string().optional(),
+  CLOUDINARY_FOLDER: z.string().optional()
 });
 
 const parsedEnv = envSchema.parse(process.env);
@@ -26,5 +27,6 @@ export const env = {
   CLIENT_URL: cleanOptionalString(parsedEnv.CLIENT_URL),
   CLOUDINARY_CLOUD_NAME: cleanOptionalString(parsedEnv.CLOUDINARY_CLOUD_NAME),
   CLOUDINARY_API_KEY: cleanOptionalString(parsedEnv.CLOUDINARY_API_KEY),
-  CLOUDINARY_API_SECRET: cleanOptionalString(parsedEnv.CLOUDINARY_API_SECRET)
+  CLOUDINARY_API_SECRET: cleanOptionalString(parsedEnv.CLOUDINARY_API_SECRET),
+  CLOUDINARY_FOLDER: cleanOptionalString(parsedEnv.CLOUDINARY_FOLDER)
 };

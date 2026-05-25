@@ -3,8 +3,10 @@ import multer from "multer";
 import { requireAuth } from "../../middlewares/requireAuth.js";
 import { requireRole } from "../../middlewares/requireRole.js";
 import { uploadPlaceImages } from "./uploads.controller.js";
+import { asyncHandler } from "../../lib/asyncHandler.js";
 
 const upload = multer({
+  storage: multer.memoryStorage(),
   limits: {
     files: 6,
     fileSize: 5 * 1024 * 1024
@@ -18,5 +20,5 @@ uploadsRouter.post(
   requireAuth,
   requireRole(["USER", "ADMIN"]),
   upload.array("images", 6),
-  uploadPlaceImages
+  asyncHandler(uploadPlaceImages)
 );

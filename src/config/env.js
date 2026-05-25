@@ -16,7 +16,15 @@ const envSchema = z.object({
 
 const parsedEnv = envSchema.parse(process.env);
 
+function cleanOptionalString(value) {
+  return typeof value === "string" ? value.trim() : value;
+}
+
 export const env = {
   ...parsedEnv,
-  CORS_ORIGIN: parsedEnv.CORS_ORIGIN || parsedEnv.CLIENT_URL || "http://localhost:5173"
+  CORS_ORIGIN: cleanOptionalString(parsedEnv.CORS_ORIGIN) || cleanOptionalString(parsedEnv.CLIENT_URL) || "http://localhost:5173",
+  CLIENT_URL: cleanOptionalString(parsedEnv.CLIENT_URL),
+  CLOUDINARY_CLOUD_NAME: cleanOptionalString(parsedEnv.CLOUDINARY_CLOUD_NAME),
+  CLOUDINARY_API_KEY: cleanOptionalString(parsedEnv.CLOUDINARY_API_KEY),
+  CLOUDINARY_API_SECRET: cleanOptionalString(parsedEnv.CLOUDINARY_API_SECRET)
 };

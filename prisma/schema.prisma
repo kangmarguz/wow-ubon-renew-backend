@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum PlaceCategory {
+  RESTAURANT
+  ACCOMMODATION
+  ATTRACTION
+}
+
+enum PlaceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ReviewStatus {
+  VISIBLE
+  HIDDEN
+}
+
+model User {
+  id             String   @id @default(cuid())
+  name           String
+  email          String   @unique
+  passwordHash   String
+  role           UserRole @default(USER)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  createdPlaces  Place[]  @relation("CreatedPlaces")
+  approvedPlaces Place[]  @relation("ApprovedPlaces")
+  reviews        Review[]
+}
+
+model Place {
+  id              String        @id @default(cuid())
+  name            String
+  slug            String        @unique
+  category        PlaceCategory
+  description     String
+  address         String
+  district        String
+  province        String        @default("Ubon Ratchathani")
+  latitude        Float
+  longitude       Float
+  status          PlaceStatus   @default(PENDING)
+  rejectionReason String?
+  averageRating   Float         @default(0)
+  reviewCount     Int           @default(0)
+  createdById     String
+  approvedById    String?
+  approvedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  createdBy       User          @relation("CreatedPlaces", fields: [createdById], references: [id])
+  approvedBy      User?         @relation("ApprovedPlaces", fields: [approvedById], references: [id])
+  images          PlaceImage[]
+  reviews         Review[]
+}
+
+model PlaceImage {
+  id        String   @id @default(cuid())
+  placeId    String
+  publicId   String
+  url        String
+  order      Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  place      Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+}
+
+model Review {
+  id         String       @id @default(cuid())
+  placeId     String
+  userId      String
+  rating      Int
+  content     String
+  status      ReviewStatus @default(VISIBLE)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  place       Place        @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([placeId, userId])
+}

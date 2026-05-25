@@ -1,7 +1,7 @@
 import { createApiResponse } from "../../lib/createApiResponse.js";
 import { prisma } from "../../config/prisma.js";
 import { approvePlaceByAdmin, listPendingPlaces, rejectPlaceByAdmin } from "../places/places.service.js";
-import { deleteReviewByAdmin, hideReviewByAdmin } from "../reviews/reviews.service.js";
+import { deleteReviewByAdmin, hideReviewByAdmin, listReviewsForAdmin } from "../reviews/reviews.service.js";
 
 export async function getPendingPlaces(_request, response) {
   const places = await listPendingPlaces();
@@ -62,6 +62,16 @@ export async function deleteReview(request, response) {
       },
       "Review deleted"
     )
+  );
+}
+
+export async function getReviews(_request, response) {
+  const reviews = await listReviewsForAdmin();
+
+  response.json(
+    createApiResponse({
+      reviews
+    })
   );
 }
 

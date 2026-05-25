@@ -120,3 +120,27 @@ export async function deleteReviewByAdmin(reviewId) {
   await recalculatePlaceRating(review.placeId);
   return review;
 }
+
+export async function listReviewsForAdmin() {
+  return prisma.review.findMany({
+    orderBy: { createdAt: "desc" },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true
+        }
+      },
+      place: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          category: true,
+          district: true
+        }
+      }
+    }
+  });
+}

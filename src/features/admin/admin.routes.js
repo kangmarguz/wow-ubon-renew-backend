@@ -3,6 +3,7 @@ import {
   approvePlace,
   deleteReview,
   getPendingPlaces,
+  getReviews,
   getUsers,
   hideReview,
   rejectPlace,
@@ -20,6 +21,7 @@ adminRouter.use(requireAuth, requireRole("ADMIN"));
 adminRouter.get("/places/pending", asyncHandler(getPendingPlaces));
 adminRouter.patch("/places/:id/approve", validateRequest(moderationParamsSchema), asyncHandler(approvePlace));
 adminRouter.patch("/places/:id/reject", validateRequest(rejectPlaceSchema), asyncHandler(rejectPlace));
+adminRouter.get("/reviews", asyncHandler(getReviews));
 adminRouter.patch("/reviews/:id/hide", validateRequest(moderationParamsSchema), asyncHandler(hideReview));
 adminRouter.delete("/reviews/:id", validateRequest(moderationParamsSchema), asyncHandler(deleteReview));
 adminRouter.get("/users", asyncHandler(getUsers));

@@ -1,76 +1,109 @@
 import { createApiResponse } from "../../lib/createApiResponse.js";
+import { prisma } from "../../config/prisma.js";
+import { approvePlaceByAdmin, listPendingPlaces, rejectPlaceByAdmin } from "../places/places.service.js";
+import { deleteReviewByAdmin, hideReviewByAdmin } from "../reviews/reviews.service.js";
 
-export function getPendingPlaces(_request, response) {
+export async function getPendingPlaces(_request, response) {
+  const places = await listPendingPlaces();
+
   response.json(
     createApiResponse({
-      places: []
+      places
     })
   );
 }
 
-export function approvePlace(request, response) {
+export async function approvePlace(request, response) {
+  const place = await approvePlaceByAdmin(request.params.id, request.user.sub);
+
   response.json(
     createApiResponse(
       {
-        placeId: request.params.id,
-        status: "APPROVED"
+        place
       },
-      "Place approval scaffold ready"
+      "Place approved"
     )
   );
 }
 
-export function rejectPlace(request, response) {
+export async function rejectPlace(request, response) {
+  const place = await rejectPlaceByAdmin(request.params.id, request.user.sub, request.validated.body.rejectionReason);
+
   response.json(
     createApiResponse(
       {
-        placeId: request.params.id,
-        status: "REJECTED"
+        place
       },
-      "Place rejection scaffold ready"
+      "Place rejected"
     )
   );
 }
 
-export function hideReview(request, response) {
+export async function hideReview(request, response) {
+  const review = await hideReviewByAdmin(request.params.id);
+
   response.json(
     createApiResponse(
       {
-        reviewId: request.params.id,
-        status: "HIDDEN"
+        review
       },
-      "Review hide scaffold ready"
+      "Review hidden"
     )
   );
 }
 
-export function deleteReview(request, response) {
+export async function deleteReview(request, response) {
+  const review = await deleteReviewByAdmin(request.params.id);
+
   response.json(
     createApiResponse(
       {
-        reviewId: request.params.id
+        review
       },
-      "Review delete scaffold ready"
+      "Review deleted"
     )
   );
 }
 
-export function getUsers(_request, response) {
+export async function getUsers(_request, response) {
+  const users = await prisma.user.findMany({
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      createdAt: true
+    }
+  });
+
   response.json(
     createApiResponse({
-      users: []
+      users
     })
   );
 }
 
-export function updateUserRole(request, response) {
+export async function updateUserRole(request, response) {
+  const user = await prisma.user.update({
+    where: { id: request.params.id },
+    data: {
+      role: request.validated.body.role
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true
+    }
+  });
+
   response.json(
     createApiResponse(
       {
-        userId: request.params.id,
-        role: request.body.role
+        user
       },
-      "User role scaffold ready"
+      "User role updated"
     )
   );
 }

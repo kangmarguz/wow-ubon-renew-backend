@@ -1,54 +1,65 @@
 import { createApiResponse } from "../../lib/createApiResponse.js";
+import {
+  createPlaceForUser,
+  findApprovedPlaceBySlug,
+  listApprovedPlaces,
+  resubmitPlaceForReview,
+  updatePlaceForActor
+} from "./places.service.js";
 
-export function getPlaces(_request, response) {
+export async function getPlaces(request, response) {
+  const result = await listApprovedPlaces(request.validated?.query || request.query);
+
+  response.json(
+    createApiResponse(result)
+  );
+}
+
+export async function getPlaceBySlug(request, response) {
+  const place = await findApprovedPlaceBySlug(request.params.slug);
+
   response.json(
     createApiResponse({
-      places: []
+      place
     })
   );
 }
 
-export function getPlaceBySlug(request, response) {
-  response.json(
-    createApiResponse({
-      slug: request.params.slug,
-      place: null
-    })
-  );
-}
+export async function createPlace(request, response) {
+  const place = await createPlaceForUser(request.user.sub, request.validated.body);
 
-export function createPlace(request, response) {
   response.status(201).json(
     createApiResponse(
       {
-        submittedBy: request.user,
-        payload: request.validated.body
+        place
       },
-      "Place creation scaffold ready"
+      "Place created and submitted for approval"
     )
   );
 }
 
-export function updatePlace(request, response) {
+export async function updatePlace(request, response) {
+  const place = await updatePlaceForActor(request.params.id, request.user, request.validated.body);
+
   response.json(
     createApiResponse(
       {
-        placeId: request.params.id,
-        payload: request.validated.body
+        place
       },
-      "Place update scaffold ready"
+      "Place updated"
     )
   );
 }
 
-export function submitPlaceForReview(request, response) {
+export async function submitPlaceForReview(request, response) {
+  const place = await resubmitPlaceForReview(request.params.id, request.user);
+
   response.json(
     createApiResponse(
       {
-        placeId: request.params.id,
-        nextStatus: "PENDING"
+        place
       },
-      "Place resubmission scaffold ready"
+      "Place resubmitted for review"
     )
   );
 }

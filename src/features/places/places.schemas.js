@@ -1,6 +1,23 @@
 import { z } from "zod";
 
 const categoryEnum = z.enum(["RESTAURANT", "ACCOMMODATION", "ATTRACTION"]);
+const imageSchema = z.object({
+  publicId: z.string().min(1),
+  url: z.string().url(),
+  order: z.number().int().nonnegative().optional()
+});
+
+export const listPlacesSchema = z.object({
+  body: z.object({}).optional(),
+  params: z.object({}).optional(),
+  query: z.object({
+    category: categoryEnum.optional(),
+    district: z.string().optional(),
+    sort: z.enum(["rating", "latest", "oldest", "reviews"]).optional(),
+    page: z.string().optional(),
+    search: z.string().optional()
+  })
+});
 
 export const createPlaceSchema = z.object({
   body: z.object({
@@ -11,7 +28,7 @@ export const createPlaceSchema = z.object({
     district: z.string().min(2),
     latitude: z.number(),
     longitude: z.number(),
-    imageIds: z.array(z.string()).min(1)
+    images: z.array(imageSchema).min(1)
   }),
   params: z.object({}).optional(),
   query: z.object({}).optional()
@@ -28,6 +45,14 @@ export const updatePlaceSchema = z.object({
   }),
   params: z.object({
     id: z.string().min(1)
+  }),
+  query: z.object({}).optional()
+});
+
+export const placeSlugSchema = z.object({
+  body: z.object({}).optional(),
+  params: z.object({
+    slug: z.string().min(1)
   }),
   query: z.object({}).optional()
 });

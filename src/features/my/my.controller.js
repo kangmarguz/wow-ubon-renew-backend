@@ -1,19 +1,37 @@
 import { createApiResponse } from "../../lib/createApiResponse.js";
+import { prisma } from "../../config/prisma.js";
+import { listPlacesByOwner } from "../places/places.service.js";
 
-export function getMyPlaces(request, response) {
+export async function getMyPlaces(request, response) {
+  const places = await listPlacesByOwner(request.user.sub);
+
   response.json(
     createApiResponse({
-      ownerId: request.user.sub,
-      places: []
+      places
     })
   );
 }
 
-export function getMyReviews(request, response) {
+export async function getMyReviews(request, response) {
+  const reviews = await prisma.review.findMany({
+    where: {
+      userId: request.user.sub
+    },
+    orderBy: { createdAt: "desc" },
+    include: {
+      place: {
+        select: {
+          id: true,
+          name: true,
+          slug: true
+        }
+      }
+    }
+  });
+
   response.json(
     createApiResponse({
-      ownerId: request.user.sub,
-      reviews: []
+      reviews
     })
   );
 }

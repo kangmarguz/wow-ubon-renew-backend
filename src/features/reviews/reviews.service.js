@@ -28,12 +28,13 @@ export async function createReviewForUser(placeId, userId, payload) {
   const place = await prisma.place.findFirst({
     where: {
       id: placeId,
+      isActive: true,
       status: "APPROVED"
     }
   });
 
   if (!place) {
-    throw createHttpError(404, "Approved place not found");
+    throw createHttpError(404, "Active approved place not found");
   }
 
   if (place.createdById === userId) {

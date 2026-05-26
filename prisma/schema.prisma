@@ -54,6 +54,7 @@ model Place {
   province        String        @default("Ubon Ratchathani")
   latitude        Float
   longitude       Float
+  isActive        Boolean       @default(true)
   status          PlaceStatus   @default(PENDING)
   rejectionReason String?
   averageRating   Float         @default(0)

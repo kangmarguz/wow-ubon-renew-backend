@@ -25,6 +25,7 @@ function toPlaceListItem(place) {
     id: place.id,
     name: place.name,
     slug: place.slug,
+    isActive: place.isActive,
     category: place.category,
     phoneNumber: place.phoneNumber,
     district: place.district,
@@ -46,6 +47,7 @@ function toPlaceDetail(place) {
     id: place.id,
     name: place.name,
     slug: place.slug,
+    isActive: place.isActive,
     category: place.category,
     description: place.description,
     address: place.address,
@@ -92,6 +94,7 @@ export async function listApprovedPlaces({ category, district, search, sort, pag
   const skip = (pageNumber - 1) * pageSize;
 
   const where = {
+    isActive: true,
     status: "APPROVED",
     ...(category ? { category } : {}),
     ...(district ? { district: { contains: district, mode: "insensitive" } } : {}),
@@ -146,6 +149,7 @@ export async function findApprovedPlaceBySlug(slug) {
   const place = await prisma.place.findFirst({
     where: {
       slug,
+      isActive: true,
       status: "APPROVED"
     },
     include: {
@@ -376,8 +380,30 @@ export async function listPlacesByOwner(userId) {
 
 export async function listPendingPlaces() {
   return prisma.place.findMany({
-    where: { status: "PENDING" },
+    where: {
+      status: "PENDING",
+      isActive: true
+    },
     orderBy: { createdAt: "asc" },
+    include: {
+      createdBy: {
+        select: {
+          id: true,
+          name: true,
+          email: true
+        }
+      },
+      images: {
+        orderBy: { order: "asc" },
+        take: 1
+      }
+    }
+  });
+}
+
+export async function listPlacesForAdmin() {
+  return prisma.place.findMany({
+    orderBy: { createdAt: "desc" },
     include: {
       createdBy: {
         select: {
@@ -430,6 +456,23 @@ export async function rejectPlaceByAdmin(placeId, adminId, rejectionReason) {
       rejectionReason,
       approvedAt: null,
       approvedById: adminId
+    }
+  });
+}
+
+export async function deactivatePlaceByAdmin(placeId) {
+  const place = await prisma.place.findUnique({
+    where: { id: placeId }
+  });
+
+  if (!place) {
+    throw createHttpError(404, "Place not found");
+  }
+
+  return prisma.place.update({
+    where: { id: place.id },
+    data: {
+      isActive: false
     }
   });
 }

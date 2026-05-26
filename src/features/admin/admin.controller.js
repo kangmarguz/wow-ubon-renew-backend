@@ -1,12 +1,19 @@
 import { createApiResponse } from "../../lib/createApiResponse.js";
 import { prisma } from "../../config/prisma.js";
-import { approvePlaceByAdmin, listPendingPlaces, rejectPlaceByAdmin } from "../places/places.service.js";
+import {
+  approvePlaceByAdmin,
+  deactivatePlaceByAdmin,
+  listPendingPlaces,
+  listPlacesForAdmin,
+  rejectPlaceByAdmin
+} from "../places/places.service.js";
 import { deleteReviewByAdmin, hideReviewByAdmin, listReviewsForAdmin } from "../reviews/reviews.service.js";
 
 export async function getDashboardSummary(_request, response) {
   const [
     pendingPlaces,
     approvedPlaces,
+    inactivePlaces,
     visibleReviews,
     hiddenReviews,
     totalUsers,
@@ -16,12 +23,19 @@ export async function getDashboardSummary(_request, response) {
   ] = await Promise.all([
     prisma.place.count({
       where: {
-        status: "PENDING"
+        status: "PENDING",
+        isActive: true
       }
     }),
     prisma.place.count({
       where: {
-        status: "APPROVED"
+        status: "APPROVED",
+        isActive: true
+      }
+    }),
+    prisma.place.count({
+      where: {
+        isActive: false
       }
     }),
     prisma.review.count({
@@ -42,7 +56,8 @@ export async function getDashboardSummary(_request, response) {
     }),
     prisma.place.findMany({
       where: {
-        status: "PENDING"
+        status: "PENDING",
+        isActive: true
       },
       orderBy: {
         createdAt: "desc"
@@ -93,6 +108,7 @@ export async function getDashboardSummary(_request, response) {
       summary: {
         pendingPlaces,
         approvedPlaces,
+        inactivePlaces,
         visibleReviews,
         hiddenReviews,
         totalUsers,
@@ -100,6 +116,16 @@ export async function getDashboardSummary(_request, response) {
         recentPendingPlaces,
         recentReviews
       }
+    })
+  );
+}
+
+export async function getPlaces(_request, response) {
+  const places = await listPlacesForAdmin();
+
+  response.json(
+    createApiResponse({
+      places
     })
   );
 }
@@ -136,6 +162,19 @@ export async function rejectPlace(request, response) {
         place
       },
       "Place rejected"
+    )
+  );
+}
+
+export async function deactivatePlace(request, response) {
+  const place = await deactivatePlaceByAdmin(request.params.id);
+
+  response.json(
+    createApiResponse(
+      {
+        place
+      },
+      "Place deactivated"
     )
   );
 }

@@ -31,9 +31,12 @@ function toPlaceListItem(place) {
     averageRating: place.averageRating,
     reviewCount: place.reviewCount,
     status: place.status,
+    rejectionReason: place.rejectionReason,
     coverImage: place.images[0]?.url || null,
     latitude: place.latitude,
-    longitude: place.longitude
+    longitude: place.longitude,
+    createdAt: place.createdAt,
+    updatedAt: place.updatedAt
   };
 }
 
@@ -175,6 +178,48 @@ export async function findApprovedPlaceBySlug(slug) {
   return toPlaceDetail(place);
 }
 
+export async function findPlaceByIdForActor(placeId, actor) {
+  const place = await prisma.place.findUnique({
+    where: { id: placeId },
+    include: {
+      createdBy: {
+        select: {
+          id: true,
+          name: true
+        }
+      },
+      images: {
+        orderBy: { order: "asc" }
+      },
+      reviews: {
+        where: { status: "VISIBLE" },
+        orderBy: { createdAt: "desc" },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true
+            }
+          }
+        }
+      }
+    }
+  });
+
+  if (!place) {
+    throw createHttpError(404, "Place not found");
+  }
+
+  const isAdmin = actor.role === "ADMIN";
+  const isOwner = place.createdById === actor.sub;
+
+  if (!isAdmin && !isOwner) {
+    throw createHttpError(403, "Forbidden");
+  }
+
+  return toPlaceDetail(place);
+}
+
 export async function createPlaceForUser(userId, payload) {
   const slug = await generatePlaceSlug(payload.name);
 
@@ -223,8 +268,8 @@ export async function updatePlaceForActor(placeId, actor, payload) {
     throw createHttpError(403, "Forbidden");
   }
 
-  if (!isAdmin && !["PENDING", "REJECTED"].includes(place.status)) {
-    throw createHttpError(403, "You can only edit pending or rejected places");
+  if (!isAdmin && !["PENDING", "REJECTED", "APPROVED"].includes(place.status)) {
+    throw createHttpError(403, "You can only edit your own place before it is archived");
   }
 
   const nextSlug = payload.name ? await generatePlaceSlug(payload.name, place.id) : place.slug;
@@ -234,7 +279,26 @@ export async function updatePlaceForActor(placeId, actor, payload) {
     data: {
       ...payload,
       slug: nextSlug,
-      ...(isOwner && !isAdmin ? { approvedAt: null, approvedById: null } : {})
+      ...(payload.images
+        ? {
+            images: {
+              deleteMany: {},
+              create: payload.images.map((image, index) => ({
+                publicId: image.publicId,
+                url: image.url,
+                order: image.order ?? index
+              }))
+            }
+          }
+        : {}),
+      ...(isOwner && !isAdmin
+        ? {
+            status: "PENDING",
+            rejectionReason: null,
+            approvedAt: null,
+            approvedById: null
+          }
+        : {})
     },
     include: {
       images: {

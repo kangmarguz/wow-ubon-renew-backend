@@ -37,11 +37,13 @@ export const createPlaceSchema = z.object({
 export const updatePlaceSchema = z.object({
   body: z.object({
     name: z.string().min(2).optional(),
+    category: categoryEnum.optional(),
     description: z.string().min(20).optional(),
     address: z.string().min(5).optional(),
     district: z.string().min(2).optional(),
     latitude: z.number().optional(),
-    longitude: z.number().optional()
+    longitude: z.number().optional(),
+    images: z.array(imageSchema).min(1).optional()
   }),
   params: z.object({
     id: z.string().min(1)

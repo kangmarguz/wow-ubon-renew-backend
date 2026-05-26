@@ -1,6 +1,6 @@
 import { createApiResponse } from "../../lib/createApiResponse.js";
 import { prisma } from "../../config/prisma.js";
-import { listPlacesByOwner } from "../places/places.service.js";
+import { findPlaceByIdForActor, listPlacesByOwner } from "../places/places.service.js";
 
 export async function getMyPlaces(request, response) {
   const places = await listPlacesByOwner(request.user.sub);
@@ -32,6 +32,16 @@ export async function getMyReviews(request, response) {
   response.json(
     createApiResponse({
       reviews
+    })
+  );
+}
+
+export async function getMyPlaceById(request, response) {
+  const place = await findPlaceByIdForActor(request.params.id, request.user);
+
+  response.json(
+    createApiResponse({
+      place
     })
   );
 }

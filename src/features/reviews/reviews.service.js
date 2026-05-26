@@ -36,6 +36,10 @@ export async function createReviewForUser(placeId, userId, payload) {
     throw createHttpError(404, "Approved place not found");
   }
 
+  if (place.createdById === userId) {
+    throw createHttpError(403, "You cannot review your own place");
+  }
+
   const existingReview = await prisma.review.findUnique({
     where: {
       placeId_userId: {

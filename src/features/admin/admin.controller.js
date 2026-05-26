@@ -4,7 +4,16 @@ import { approvePlaceByAdmin, listPendingPlaces, rejectPlaceByAdmin } from "../p
 import { deleteReviewByAdmin, hideReviewByAdmin, listReviewsForAdmin } from "../reviews/reviews.service.js";
 
 export async function getDashboardSummary(_request, response) {
-  const [pendingPlaces, approvedPlaces, visibleReviews, hiddenReviews, totalUsers, adminUsers] = await Promise.all([
+  const [
+    pendingPlaces,
+    approvedPlaces,
+    visibleReviews,
+    hiddenReviews,
+    totalUsers,
+    adminUsers,
+    recentPendingPlaces,
+    recentReviews
+  ] = await Promise.all([
     prisma.place.count({
       where: {
         status: "PENDING"
@@ -30,6 +39,52 @@ export async function getDashboardSummary(_request, response) {
       where: {
         role: "ADMIN"
       }
+    }),
+    prisma.place.findMany({
+      where: {
+        status: "PENDING"
+      },
+      orderBy: {
+        createdAt: "desc"
+      },
+      take: 5,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        category: true,
+        district: true,
+        createdAt: true,
+        createdBy: {
+          select: {
+            name: true
+          }
+        }
+      }
+    }),
+    prisma.review.findMany({
+      orderBy: {
+        createdAt: "desc"
+      },
+      take: 5,
+      select: {
+        id: true,
+        rating: true,
+        content: true,
+        status: true,
+        createdAt: true,
+        user: {
+          select: {
+            name: true
+          }
+        },
+        place: {
+          select: {
+            name: true,
+            slug: true
+          }
+        }
+      }
     })
   ]);
 
@@ -41,7 +96,9 @@ export async function getDashboardSummary(_request, response) {
         visibleReviews,
         hiddenReviews,
         totalUsers,
-        adminUsers
+        adminUsers,
+        recentPendingPlaces,
+        recentReviews
       }
     })
   );

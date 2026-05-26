@@ -1,6 +1,7 @@
 import { createApiResponse } from "../../lib/createApiResponse.js";
 import { prisma } from "../../config/prisma.js";
 import {
+  activatePlaceByAdmin,
   approvePlaceByAdmin,
   deactivatePlaceByAdmin,
   listPendingPlaces,
@@ -175,6 +176,19 @@ export async function deactivatePlace(request, response) {
         place
       },
       "Place deactivated"
+    )
+  );
+}
+
+export async function activatePlace(request, response) {
+  const place = await activatePlaceByAdmin(request.params.id);
+
+  response.json(
+    createApiResponse(
+      {
+        place
+      },
+      "Place reactivated and moved to pending review"
     )
   );
 }

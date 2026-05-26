@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  activatePlace,
   approvePlace,
   deactivatePlace,
   deleteReview,
@@ -24,6 +25,7 @@ adminRouter.use(requireAuth, requireRole("ADMIN"));
 adminRouter.get("/dashboard", asyncHandler(getDashboardSummary));
 adminRouter.get("/places", asyncHandler(getPlaces));
 adminRouter.get("/places/pending", asyncHandler(getPendingPlaces));
+adminRouter.patch("/places/:id/activate", validateRequest(moderationParamsSchema), asyncHandler(activatePlace));
 adminRouter.patch("/places/:id/approve", validateRequest(moderationParamsSchema), asyncHandler(approvePlace));
 adminRouter.patch("/places/:id/reject", validateRequest(rejectPlaceSchema), asyncHandler(rejectPlace));
 adminRouter.patch("/places/:id/deactivate", validateRequest(moderationParamsSchema), asyncHandler(deactivatePlace));

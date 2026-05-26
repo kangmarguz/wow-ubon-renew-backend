@@ -1,4 +1,5 @@
 import { prisma } from "../../config/prisma.js";
+import { cloudinary } from "../../config/cloudinary.js";
 import { createHttpError } from "../../lib/createHttpError.js";
 import { buildUniqueSlug, slugify } from "./place.helpers.js";
 
@@ -18,6 +19,30 @@ async function generatePlaceSlug(name, placeIdToIgnore) {
 
     suffix += 1;
   }
+}
+
+async function deleteImagesFromCloudinary(publicIds) {
+  const filteredPublicIds = publicIds.filter(Boolean);
+
+  if (filteredPublicIds.length === 0) {
+    return;
+  }
+
+  const deletionResults = await Promise.all(
+    filteredPublicIds.map(async (publicId) => {
+      const result = await cloudinary.uploader.destroy(publicId, {
+        resource_type: "image"
+      });
+
+      if (!["ok", "not found"].includes(result.result)) {
+        throw createHttpError(502, `Failed to delete image from Cloudinary: ${publicId}`);
+      }
+
+      return result;
+    })
+  );
+
+  return deletionResults;
 }
 
 function toPlaceListItem(place) {
@@ -261,7 +286,10 @@ export async function createPlaceForUser(userId, payload) {
 
 export async function updatePlaceForActor(placeId, actor, payload) {
   const place = await prisma.place.findUnique({
-    where: { id: placeId }
+    where: { id: placeId },
+    include: {
+      images: true
+    }
   });
 
   if (!place) {
@@ -286,6 +314,15 @@ export async function updatePlaceForActor(placeId, actor, payload) {
       ? { phoneNumber: payload.phoneNumber || null }
       : {})
   };
+
+  if (nextPayload.images) {
+    const retainedPublicIds = new Set(nextPayload.images.map((image) => image.publicId).filter(Boolean));
+    const removedImagePublicIds = place.images
+      .filter((image) => !retainedPublicIds.has(image.publicId))
+      .map((image) => image.publicId);
+
+    await deleteImagesFromCloudinary(removedImagePublicIds);
+  }
 
   const updatedPlace = await prisma.place.update({
     where: { id: place.id },
@@ -473,6 +510,27 @@ export async function deactivatePlaceByAdmin(placeId) {
     where: { id: place.id },
     data: {
       isActive: false
+    }
+  });
+}
+
+export async function activatePlaceByAdmin(placeId) {
+  const place = await prisma.place.findUnique({
+    where: { id: placeId }
+  });
+
+  if (!place) {
+    throw createHttpError(404, "Place not found");
+  }
+
+  return prisma.place.update({
+    where: { id: place.id },
+    data: {
+      isActive: true,
+      status: "PENDING",
+      rejectionReason: null,
+      approvedAt: null,
+      approvedById: null
     }
   });
 }

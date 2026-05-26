@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   approvePlace,
   deleteReview,
+  getDashboardSummary,
   getPendingPlaces,
   getReviews,
   getUsers,
@@ -18,6 +19,7 @@ import { asyncHandler } from "../../lib/asyncHandler.js";
 export const adminRouter = Router();
 
 adminRouter.use(requireAuth, requireRole("ADMIN"));
+adminRouter.get("/dashboard", asyncHandler(getDashboardSummary));
 adminRouter.get("/places/pending", asyncHandler(getPendingPlaces));
 adminRouter.patch("/places/:id/approve", validateRequest(moderationParamsSchema), asyncHandler(approvePlace));
 adminRouter.patch("/places/:id/reject", validateRequest(rejectPlaceSchema), asyncHandler(rejectPlace));

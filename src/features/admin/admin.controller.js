@@ -3,6 +3,50 @@ import { prisma } from "../../config/prisma.js";
 import { approvePlaceByAdmin, listPendingPlaces, rejectPlaceByAdmin } from "../places/places.service.js";
 import { deleteReviewByAdmin, hideReviewByAdmin, listReviewsForAdmin } from "../reviews/reviews.service.js";
 
+export async function getDashboardSummary(_request, response) {
+  const [pendingPlaces, approvedPlaces, visibleReviews, hiddenReviews, totalUsers, adminUsers] = await Promise.all([
+    prisma.place.count({
+      where: {
+        status: "PENDING"
+      }
+    }),
+    prisma.place.count({
+      where: {
+        status: "APPROVED"
+      }
+    }),
+    prisma.review.count({
+      where: {
+        status: "VISIBLE"
+      }
+    }),
+    prisma.review.count({
+      where: {
+        status: "HIDDEN"
+      }
+    }),
+    prisma.user.count(),
+    prisma.user.count({
+      where: {
+        role: "ADMIN"
+      }
+    })
+  ]);
+
+  response.json(
+    createApiResponse({
+      summary: {
+        pendingPlaces,
+        approvedPlaces,
+        visibleReviews,
+        hiddenReviews,
+        totalUsers,
+        adminUsers
+      }
+    })
+  );
+}
+
 export async function getPendingPlaces(_request, response) {
   const places = await listPendingPlaces();
 

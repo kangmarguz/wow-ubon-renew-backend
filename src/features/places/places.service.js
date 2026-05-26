@@ -45,6 +45,17 @@ async function deleteImagesFromCloudinary(publicIds) {
   return deletionResults;
 }
 
+async function createAdminActionLog(tx, { adminId, placeId, action, note }) {
+  return tx.adminActionLog.create({
+    data: {
+      adminId,
+      placeId,
+      action,
+      note: note || null
+    }
+  });
+}
+
 function toPlaceListItem(place) {
   return {
     id: place.id,
@@ -466,14 +477,24 @@ export async function approvePlaceByAdmin(placeId, adminId) {
     throw createHttpError(404, "Place not found");
   }
 
-  return prisma.place.update({
-    where: { id: place.id },
-    data: {
-      status: "APPROVED",
-      rejectionReason: null,
-      approvedAt: new Date(),
-      approvedById: adminId
-    }
+  return prisma.$transaction(async (tx) => {
+    const updatedPlace = await tx.place.update({
+      where: { id: place.id },
+      data: {
+        status: "APPROVED",
+        rejectionReason: null,
+        approvedAt: new Date(),
+        approvedById: adminId
+      }
+    });
+
+    await createAdminActionLog(tx, {
+      adminId,
+      placeId: place.id,
+      action: "APPROVE"
+    });
+
+    return updatedPlace;
   });
 }
 
@@ -486,18 +507,29 @@ export async function rejectPlaceByAdmin(placeId, adminId, rejectionReason) {
     throw createHttpError(404, "Place not found");
   }
 
-  return prisma.place.update({
-    where: { id: place.id },
-    data: {
-      status: "REJECTED",
-      rejectionReason,
-      approvedAt: null,
-      approvedById: adminId
-    }
+  return prisma.$transaction(async (tx) => {
+    const updatedPlace = await tx.place.update({
+      where: { id: place.id },
+      data: {
+        status: "REJECTED",
+        rejectionReason,
+        approvedAt: null,
+        approvedById: adminId
+      }
+    });
+
+    await createAdminActionLog(tx, {
+      adminId,
+      placeId: place.id,
+      action: "REJECT",
+      note: rejectionReason
+    });
+
+    return updatedPlace;
   });
 }
 
-export async function deactivatePlaceByAdmin(placeId) {
+export async function deactivatePlaceByAdmin(placeId, adminId) {
   const place = await prisma.place.findUnique({
     where: { id: placeId }
   });
@@ -506,15 +538,25 @@ export async function deactivatePlaceByAdmin(placeId) {
     throw createHttpError(404, "Place not found");
   }
 
-  return prisma.place.update({
-    where: { id: place.id },
-    data: {
-      isActive: false
-    }
+  return prisma.$transaction(async (tx) => {
+    const updatedPlace = await tx.place.update({
+      where: { id: place.id },
+      data: {
+        isActive: false
+      }
+    });
+
+    await createAdminActionLog(tx, {
+      adminId,
+      placeId: place.id,
+      action: "DEACTIVATE"
+    });
+
+    return updatedPlace;
   });
 }
 
-export async function activatePlaceByAdmin(placeId) {
+export async function activatePlaceByAdmin(placeId, adminId) {
   const place = await prisma.place.findUnique({
     where: { id: placeId }
   });
@@ -523,14 +565,24 @@ export async function activatePlaceByAdmin(placeId) {
     throw createHttpError(404, "Place not found");
   }
 
-  return prisma.place.update({
-    where: { id: place.id },
-    data: {
-      isActive: true,
-      status: "PENDING",
-      rejectionReason: null,
-      approvedAt: null,
-      approvedById: null
-    }
+  return prisma.$transaction(async (tx) => {
+    const updatedPlace = await tx.place.update({
+      where: { id: place.id },
+      data: {
+        isActive: true,
+        status: "PENDING",
+        rejectionReason: null,
+        approvedAt: null,
+        approvedById: null
+      }
+    });
+
+    await createAdminActionLog(tx, {
+      adminId,
+      placeId: place.id,
+      action: "ACTIVATE"
+    });
+
+    return updatedPlace;
   });
 }

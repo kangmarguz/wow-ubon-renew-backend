@@ -29,6 +29,13 @@ enum ReviewStatus {
   HIDDEN
 }
 
+enum AdminPlaceAction {
+  APPROVE
+  REJECT
+  DEACTIVATE
+  ACTIVATE
+}
+
 model User {
   id             String   @id @default(cuid())
   name           String
@@ -40,6 +47,7 @@ model User {
   createdPlaces  Place[]  @relation("CreatedPlaces")
   approvedPlaces Place[]  @relation("ApprovedPlaces")
   reviews        Review[]
+  adminActionLogs AdminActionLog[]
 }
 
 model Place {
@@ -68,6 +76,18 @@ model Place {
   approvedBy      User?         @relation("ApprovedPlaces", fields: [approvedById], references: [id])
   images          PlaceImage[]
   reviews         Review[]
+  adminActionLogs AdminActionLog[]
+}
+
+model AdminActionLog {
+  id        String           @id @default(cuid())
+  adminId   String
+  placeId   String
+  action    AdminPlaceAction
+  note      String?
+  createdAt DateTime         @default(now())
+  admin     User             @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  place     Place            @relation(fields: [placeId], references: [id], onDelete: Cascade)
 }
 
 model PlaceImage {

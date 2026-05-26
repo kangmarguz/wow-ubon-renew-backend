@@ -168,7 +168,7 @@ export async function rejectPlace(request, response) {
 }
 
 export async function deactivatePlace(request, response) {
-  const place = await deactivatePlaceByAdmin(request.params.id);
+  const place = await deactivatePlaceByAdmin(request.params.id, request.user.sub);
 
   response.json(
     createApiResponse(
@@ -181,7 +181,7 @@ export async function deactivatePlace(request, response) {
 }
 
 export async function activatePlace(request, response) {
-  const place = await activatePlaceByAdmin(request.params.id);
+  const place = await activatePlaceByAdmin(request.params.id, request.user.sub);
 
   response.json(
     createApiResponse(

@@ -1,5 +1,4 @@
 import { createApiResponse } from "../../lib/createApiResponse.js";
-import { prisma } from "../../config/prisma.js";
 import {
   activatePlaceByAdmin,
   approvePlaceByAdmin,
@@ -9,114 +8,14 @@ import {
   rejectPlaceByAdmin
 } from "../places/places.service.js";
 import { deleteReviewByAdmin, hideReviewByAdmin, listReviewsForAdmin } from "../reviews/reviews.service.js";
+import { getDashboardSummaryData, listUsersForAdmin, updateUserRoleByAdmin } from "./admin.service.js";
 
 export async function getDashboardSummary(_request, response) {
-  const [
-    pendingPlaces,
-    approvedPlaces,
-    inactivePlaces,
-    visibleReviews,
-    hiddenReviews,
-    totalUsers,
-    adminUsers,
-    recentPendingPlaces,
-    recentReviews
-  ] = await Promise.all([
-    prisma.place.count({
-      where: {
-        status: "PENDING",
-        isActive: true
-      }
-    }),
-    prisma.place.count({
-      where: {
-        status: "APPROVED",
-        isActive: true
-      }
-    }),
-    prisma.place.count({
-      where: {
-        isActive: false
-      }
-    }),
-    prisma.review.count({
-      where: {
-        status: "VISIBLE"
-      }
-    }),
-    prisma.review.count({
-      where: {
-        status: "HIDDEN"
-      }
-    }),
-    prisma.user.count(),
-    prisma.user.count({
-      where: {
-        role: "ADMIN"
-      }
-    }),
-    prisma.place.findMany({
-      where: {
-        status: "PENDING",
-        isActive: true
-      },
-      orderBy: {
-        createdAt: "desc"
-      },
-      take: 5,
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        category: true,
-        district: true,
-        createdAt: true,
-        createdBy: {
-          select: {
-            name: true
-          }
-        }
-      }
-    }),
-    prisma.review.findMany({
-      orderBy: {
-        createdAt: "desc"
-      },
-      take: 5,
-      select: {
-        id: true,
-        rating: true,
-        content: true,
-        status: true,
-        createdAt: true,
-        user: {
-          select: {
-            name: true
-          }
-        },
-        place: {
-          select: {
-            name: true,
-            slug: true
-          }
-        }
-      }
-    })
-  ]);
+  const summary = await getDashboardSummaryData();
 
   response.json(
     createApiResponse({
-      summary: {
-        pendingPlaces,
-        approvedPlaces,
-        inactivePlaces,
-        visibleReviews,
-        hiddenReviews,
-        totalUsers,
-        adminUsers,
-        recentPendingPlaces,
-        recentReviews
-      }
+      summary
     })
   );
 }
@@ -230,16 +129,7 @@ export async function getReviews(_request, response) {
 }
 
 export async function getUsers(_request, response) {
-  const users = await prisma.user.findMany({
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      createdAt: true
-    }
-  });
+  const users = await listUsersForAdmin();
 
   response.json(
     createApiResponse({
@@ -249,18 +139,7 @@ export async function getUsers(_request, response) {
 }
 
 export async function updateUserRole(request, response) {
-  const user = await prisma.user.update({
-    where: { id: request.params.id },
-    data: {
-      role: request.validated.body.role
-    },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true
-    }
-  });
+  const user = await updateUserRoleByAdmin(request.params.id, request.validated.body.role);
 
   response.json(
     createApiResponse(

@@ -2,6 +2,14 @@ import { prisma } from "../../config/prisma.js";
 import { cloudinary } from "../../config/cloudinary.js";
 import { createHttpError } from "../../lib/createHttpError.js";
 import { buildUniqueSlug, slugify } from "./place.helpers.js";
+import { toPlaceDetail, toPlaceListItem } from "./place.mappers.js";
+import {
+  adminPlaceInclude,
+  buildApprovedPlacesOrderBy,
+  buildApprovedPlacesWhere,
+  placeCoverImageInclude,
+  placeDetailInclude
+} from "./place.queries.js";
 
 async function generatePlaceSlug(name, placeIdToIgnore) {
   const baseSlug = slugify(name) || "place";
@@ -56,103 +64,53 @@ async function createAdminActionLog(tx, { adminId, placeId, action, note }) {
   });
 }
 
-function toPlaceListItem(place) {
+async function findPlaceOrThrow(placeId, include) {
+  const place = await prisma.place.findUnique({
+    where: { id: placeId },
+    ...(include ? { include } : {})
+  });
+
+  if (!place) {
+    throw createHttpError(404, "Place not found");
+  }
+
+  return place;
+}
+
+function assertActorCanAccessPlace(place, actor) {
+  const isAdmin = actor.role === "ADMIN";
+  const isOwner = place.createdById === actor.sub;
+
+  if (!isAdmin && !isOwner) {
+    throw createHttpError(403, "Forbidden");
+  }
+
+  return { isAdmin, isOwner };
+}
+
+function normalizePlacePayload(payload = {}) {
   return {
-    id: place.id,
-    name: place.name,
-    slug: place.slug,
-    isActive: place.isActive,
-    category: place.category,
-    phoneNumber: place.phoneNumber,
-    district: place.district,
-    province: place.province,
-    averageRating: place.averageRating,
-    reviewCount: place.reviewCount,
-    status: place.status,
-    rejectionReason: place.rejectionReason,
-    coverImage: place.images[0]?.url || null,
-    latitude: place.latitude,
-    longitude: place.longitude,
-    createdAt: place.createdAt,
-    updatedAt: place.updatedAt
+    ...payload,
+    ...(Object.prototype.hasOwnProperty.call(payload, "phoneNumber")
+      ? { phoneNumber: payload.phoneNumber || null }
+      : {})
   };
 }
 
-function toPlaceDetail(place) {
-  return {
-    id: place.id,
-    name: place.name,
-    slug: place.slug,
-    isActive: place.isActive,
-    category: place.category,
-    description: place.description,
-    address: place.address,
-    phoneNumber: place.phoneNumber,
-    district: place.district,
-    province: place.province,
-    latitude: place.latitude,
-    longitude: place.longitude,
-    averageRating: place.averageRating,
-    reviewCount: place.reviewCount,
-    status: place.status,
-    rejectionReason: place.rejectionReason,
-    createdAt: place.createdAt,
-    updatedAt: place.updatedAt,
-    createdBy: place.createdBy
-      ? {
-          id: place.createdBy.id,
-          name: place.createdBy.name
-        }
-      : null,
-    images: place.images.map((image) => ({
-      id: image.id,
-      publicId: image.publicId,
-      url: image.url,
-      order: image.order
-    })),
-    reviews: place.reviews.map((review) => ({
-      id: review.id,
-      rating: review.rating,
-      content: review.content,
-      createdAt: review.createdAt,
-      updatedAt: review.updatedAt,
-      user: {
-        id: review.user.id,
-        name: review.user.name
-      }
-    }))
-  };
+function buildPlaceImageCreateInput(images) {
+  return images.map((image, index) => ({
+    publicId: image.publicId,
+    url: image.url,
+    order: image.order ?? index
+  }));
 }
 
 export async function listApprovedPlaces({ category, district, search, sort, page }) {
   const pageNumber = Number(page) > 0 ? Number(page) : 1;
   const pageSize = 12;
   const skip = (pageNumber - 1) * pageSize;
-
-  const where = {
-    isActive: true,
-    status: "APPROVED",
-    ...(category ? { category } : {}),
-    ...(district ? { district: { contains: district, mode: "insensitive" } } : {}),
-    ...(search
-      ? {
-          OR: [
-            { name: { contains: search, mode: "insensitive" } },
-            { description: { contains: search, mode: "insensitive" } },
-            { district: { contains: search, mode: "insensitive" } }
-          ]
-        }
-      : {})
-  };
-
-  const orderBy =
-    sort === "latest"
-      ? { createdAt: "desc" }
-      : sort === "oldest"
-        ? { createdAt: "asc" }
-        : sort === "reviews"
-          ? { reviewCount: "desc" }
-          : { averageRating: "desc" };
+  const where = buildApprovedPlacesWhere({ category, district, search });
+  const orderBy = buildApprovedPlacesOrderBy(sort);
 
   const [places, total] = await Promise.all([
     prisma.place.findMany({
@@ -160,12 +118,7 @@ export async function listApprovedPlaces({ category, district, search, sort, pag
       orderBy,
       skip,
       take: pageSize,
-      include: {
-        images: {
-          orderBy: { order: "asc" },
-          take: 1
-        }
-      }
+      include: placeCoverImageInclude
     }),
     prisma.place.count({ where })
   ]);
@@ -188,29 +141,7 @@ export async function findApprovedPlaceBySlug(slug) {
       isActive: true,
       status: "APPROVED"
     },
-    include: {
-      createdBy: {
-        select: {
-          id: true,
-          name: true
-        }
-      },
-      images: {
-        orderBy: { order: "asc" }
-      },
-      reviews: {
-        where: { status: "VISIBLE" },
-        orderBy: { createdAt: "desc" },
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true
-            }
-          }
-        }
-      }
-    }
+    include: placeDetailInclude
   });
 
   if (!place) {
@@ -221,44 +152,8 @@ export async function findApprovedPlaceBySlug(slug) {
 }
 
 export async function findPlaceByIdForActor(placeId, actor) {
-  const place = await prisma.place.findUnique({
-    where: { id: placeId },
-    include: {
-      createdBy: {
-        select: {
-          id: true,
-          name: true
-        }
-      },
-      images: {
-        orderBy: { order: "asc" }
-      },
-      reviews: {
-        where: { status: "VISIBLE" },
-        orderBy: { createdAt: "desc" },
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true
-            }
-          }
-        }
-      }
-    }
-  });
-
-  if (!place) {
-    throw createHttpError(404, "Place not found");
-  }
-
-  const isAdmin = actor.role === "ADMIN";
-  const isOwner = place.createdById === actor.sub;
-
-  if (!isAdmin && !isOwner) {
-    throw createHttpError(403, "Forbidden");
-  }
-
+  const place = await findPlaceOrThrow(placeId, placeDetailInclude);
+  assertActorCanAccessPlace(place, actor);
   return toPlaceDetail(place);
 }
 
@@ -278,11 +173,7 @@ export async function createPlaceForUser(userId, payload) {
       longitude: payload.longitude,
       createdById: userId,
       images: {
-        create: payload.images.map((image, index) => ({
-          publicId: image.publicId,
-          url: image.url,
-          order: image.order ?? index
-        }))
+        create: buildPlaceImageCreateInput(payload.images)
       }
     },
     include: {
@@ -296,35 +187,15 @@ export async function createPlaceForUser(userId, payload) {
 }
 
 export async function updatePlaceForActor(placeId, actor, payload) {
-  const place = await prisma.place.findUnique({
-    where: { id: placeId },
-    include: {
-      images: true
-    }
-  });
-
-  if (!place) {
-    throw createHttpError(404, "Place not found");
-  }
-
-  const isAdmin = actor.role === "ADMIN";
-  const isOwner = place.createdById === actor.sub;
-
-  if (!isAdmin && !isOwner) {
-    throw createHttpError(403, "Forbidden");
-  }
+  const place = await findPlaceOrThrow(placeId, { images: true });
+  const { isAdmin, isOwner } = assertActorCanAccessPlace(place, actor);
 
   if (!isAdmin && !["PENDING", "REJECTED", "APPROVED"].includes(place.status)) {
     throw createHttpError(403, "You can only edit your own place before it is archived");
   }
 
   const nextSlug = payload.name ? await generatePlaceSlug(payload.name, place.id) : place.slug;
-  const nextPayload = {
-    ...payload,
-    ...(Object.prototype.hasOwnProperty.call(payload, "phoneNumber")
-      ? { phoneNumber: payload.phoneNumber || null }
-      : {})
-  };
+  const nextPayload = normalizePlacePayload(payload);
 
   if (nextPayload.images) {
     const retainedPublicIds = new Set(nextPayload.images.map((image) => image.publicId).filter(Boolean));
@@ -344,11 +215,7 @@ export async function updatePlaceForActor(placeId, actor, payload) {
         ? {
             images: {
               deleteMany: {},
-              create: nextPayload.images.map((image, index) => ({
-                publicId: image.publicId,
-                url: image.url,
-                order: image.order ?? index
-              }))
+              create: buildPlaceImageCreateInput(nextPayload.images)
             }
           }
         : {}),
@@ -362,10 +229,7 @@ export async function updatePlaceForActor(placeId, actor, payload) {
         : {})
     },
     include: {
-      images: {
-        orderBy: { order: "asc" },
-        take: 1
-      }
+      images: placeCoverImageInclude.images
     }
   });
 
@@ -373,20 +237,8 @@ export async function updatePlaceForActor(placeId, actor, payload) {
 }
 
 export async function resubmitPlaceForReview(placeId, actor) {
-  const place = await prisma.place.findUnique({
-    where: { id: placeId }
-  });
-
-  if (!place) {
-    throw createHttpError(404, "Place not found");
-  }
-
-  const isAdmin = actor.role === "ADMIN";
-  const isOwner = place.createdById === actor.sub;
-
-  if (!isAdmin && !isOwner) {
-    throw createHttpError(403, "Forbidden");
-  }
+  const place = await findPlaceOrThrow(placeId);
+  assertActorCanAccessPlace(place, actor);
 
   if (place.status !== "REJECTED") {
     throw createHttpError(400, "Only rejected places can be resubmitted");
@@ -401,10 +253,7 @@ export async function resubmitPlaceForReview(placeId, actor) {
       approvedById: null
     },
     include: {
-      images: {
-        orderBy: { order: "asc" },
-        take: 1
-      }
+      images: placeCoverImageInclude.images
     }
   });
 
@@ -415,12 +264,7 @@ export async function listPlacesByOwner(userId) {
   const places = await prisma.place.findMany({
     where: { createdById: userId },
     orderBy: { createdAt: "desc" },
-    include: {
-      images: {
-        orderBy: { order: "asc" },
-        take: 1
-      }
-    }
+    include: placeCoverImageInclude
   });
 
   return places.map(toPlaceListItem);
@@ -433,49 +277,19 @@ export async function listPendingPlaces() {
       isActive: true
     },
     orderBy: { createdAt: "asc" },
-    include: {
-      createdBy: {
-        select: {
-          id: true,
-          name: true,
-          email: true
-        }
-      },
-      images: {
-        orderBy: { order: "asc" },
-        take: 1
-      }
-    }
+    include: adminPlaceInclude
   });
 }
 
 export async function listPlacesForAdmin() {
   return prisma.place.findMany({
     orderBy: { createdAt: "desc" },
-    include: {
-      createdBy: {
-        select: {
-          id: true,
-          name: true,
-          email: true
-        }
-      },
-      images: {
-        orderBy: { order: "asc" },
-        take: 1
-      }
-    }
+    include: adminPlaceInclude
   });
 }
 
 export async function approvePlaceByAdmin(placeId, adminId) {
-  const place = await prisma.place.findUnique({
-    where: { id: placeId }
-  });
-
-  if (!place) {
-    throw createHttpError(404, "Place not found");
-  }
+  const place = await findPlaceOrThrow(placeId);
 
   return prisma.$transaction(async (tx) => {
     const updatedPlace = await tx.place.update({
@@ -499,13 +313,7 @@ export async function approvePlaceByAdmin(placeId, adminId) {
 }
 
 export async function rejectPlaceByAdmin(placeId, adminId, rejectionReason) {
-  const place = await prisma.place.findUnique({
-    where: { id: placeId }
-  });
-
-  if (!place) {
-    throw createHttpError(404, "Place not found");
-  }
+  const place = await findPlaceOrThrow(placeId);
 
   return prisma.$transaction(async (tx) => {
     const updatedPlace = await tx.place.update({
@@ -530,13 +338,7 @@ export async function rejectPlaceByAdmin(placeId, adminId, rejectionReason) {
 }
 
 export async function deactivatePlaceByAdmin(placeId, adminId) {
-  const place = await prisma.place.findUnique({
-    where: { id: placeId }
-  });
-
-  if (!place) {
-    throw createHttpError(404, "Place not found");
-  }
+  const place = await findPlaceOrThrow(placeId);
 
   return prisma.$transaction(async (tx) => {
     const updatedPlace = await tx.place.update({
@@ -557,13 +359,7 @@ export async function deactivatePlaceByAdmin(placeId, adminId) {
 }
 
 export async function activatePlaceByAdmin(placeId, adminId) {
-  const place = await prisma.place.findUnique({
-    where: { id: placeId }
-  });
-
-  if (!place) {
-    throw createHttpError(404, "Place not found");
-  }
+  const place = await findPlaceOrThrow(placeId);
 
   return prisma.$transaction(async (tx) => {
     const updatedPlace = await tx.place.update({

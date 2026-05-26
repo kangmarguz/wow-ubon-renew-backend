@@ -8,3 +8,106 @@ server/node_modules/
 client/dist/
 server/dist/
 server/prisma/dev.db
+
+# ==========================================
+# OS Generated Files
+# ==========================================
+.DS_Store
+Thumbs.db
+*.lnk
+*.sys
+*.tmp
+
+# ==========================================
+# Node.js / Frontend (React, Next.js, Vite)
+# ==========================================
+node_modules/
+/npm-debug.log*
+/yarn-error.log*
+/yarn-debug.log*
+/.pnpm-debug.log*
+
+# Next.js build output
+.next/
+out/
+
+# Production build outputs
+dist/
+build/
+
+# ==========================================
+# Prisma ORM 
+# ==========================================
+# ไม่รวมไฟล์ SQLite local database (ถ้าใช้ sqlite)
+*.db
+*.db-journal
+
+# ไม่รวมไฟล์ env ที่อาจจะมี Database Credentials ผูกกับ Prisma
+.env
+.env.local
+
+# (ทางเลือก) หากไม่ต้องการเอาโฟลเดอร์ migration ที่สร้างขึ้นมาเก็บไว้บน git 
+# แต่ปกติแนะนำให้คอมมิตขึ้นไปเพื่อให้ทีมใช้ร่วมกัน เว้นแต่ว่าเป็นโปรเจกต์เทสส่วนตัว
+# /prisma/migrations/
+
+# ==========================================
+# Java / Backend (Maven / Gradle)
+# ==========================================
+# Maven target
+target/
+*.war
+*.ear
+*.jar
+
+# Gradle build output
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Log files
+*.log
+logs/
+
+# ==========================================
+# IDEs & Editors
+# ==========================================
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# VS Code
+.vscode/
+!.vscode/extensions.json
+.history/
+
+# Eclipse
+.metadata/
+.classpath
+.project
+.settings/
+*.launch
+
+# ==========================================
+# Environment Variables & Secrets (CRITICAL)
+# ==========================================
+.env
+*.env.bak
+
+# ==========================================
+# Databases & Docker
+# ==========================================
+.docker/
+# ถ้านำ database มา run ใน docker-compose และผูก volume ไว้ในเครื่อง
+/postgres_data/
+/mysql_data/
+/mongo_data/
+
+# ==========================================
+# Testing & Coverage
+# ==========================================
+/coverage/
+.nyc_output/
+.jacoco/

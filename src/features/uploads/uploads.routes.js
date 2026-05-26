@@ -8,7 +8,7 @@ import { asyncHandler } from "../../lib/asyncHandler.js";
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    files: 6,
+    files: 8,
     fileSize: 5 * 1024 * 1024
   }
 });
@@ -19,6 +19,6 @@ uploadsRouter.post(
   "/place-images",
   requireAuth,
   requireRole(["USER", "ADMIN"]),
-  upload.array("images", 6),
+  upload.array("images", 8),
   asyncHandler(uploadPlaceImages)
 );

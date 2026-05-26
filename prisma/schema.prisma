@@ -49,6 +49,7 @@ model Place {
   category        PlaceCategory
   description     String
   address         String
+  phoneNumber     String?
   district        String
   province        String        @default("Ubon Ratchathani")
   latitude        Float

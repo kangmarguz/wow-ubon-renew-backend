@@ -87,3 +87,41 @@ export async function getAuthenticatedUser(userId) {
 
   return toAuthUser(user);
 }
+
+export async function updateAuthenticatedUserProfile(userId, { name }) {
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: { name }
+  });
+
+  return toAuthUser(user);
+}
+
+export async function updateAuthenticatedUserPassword(userId, { currentPassword, newPassword }) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId }
+  });
+
+  if (!user) {
+    throw createHttpError(404, "User not found");
+  }
+
+  const passwordMatches = await bcrypt.compare(currentPassword, user.passwordHash);
+
+  if (!passwordMatches) {
+    throw createHttpError(400, "Current password is incorrect");
+  }
+
+  const nextPasswordMatchesCurrent = await bcrypt.compare(newPassword, user.passwordHash);
+
+  if (nextPasswordMatchesCurrent) {
+    throw createHttpError(400, "New password must be different from current password");
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { passwordHash }
+  });
+}

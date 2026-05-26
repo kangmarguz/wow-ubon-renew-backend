@@ -18,3 +18,20 @@ export const loginSchema = z.object({
   params: z.object({}).optional(),
   query: z.object({}).optional()
 });
+
+export const updateProfileSchema = z.object({
+  body: z.object({
+    name: z.string().min(2)
+  }),
+  params: z.object({}).optional(),
+  query: z.object({}).optional()
+});
+
+export const updatePasswordSchema = z.object({
+  body: z.object({
+    currentPassword: z.string().min(8),
+    newPassword: z.string().min(8)
+  }),
+  params: z.object({}).optional(),
+  query: z.object({}).optional()
+});

@@ -1,5 +1,11 @@
 import { createApiResponse } from "../../lib/createApiResponse.js";
-import { getAuthenticatedUser, loginUser, registerUser } from "./auth.service.js";
+import {
+  getAuthenticatedUser,
+  loginUser,
+  registerUser,
+  updateAuthenticatedUserPassword,
+  updateAuthenticatedUserProfile
+} from "./auth.service.js";
 
 export async function register(request, response) {
   const authPayload = await registerUser(request.validated.body);
@@ -30,5 +36,29 @@ export async function getMe(request, response) {
     createApiResponse({
       user
     })
+  );
+}
+
+export async function updateProfile(request, response) {
+  const user = await updateAuthenticatedUserProfile(request.user.sub, request.validated.body);
+
+  response.json(
+    createApiResponse(
+      {
+        user
+      },
+      "Profile updated"
+    )
+  );
+}
+
+export async function updatePassword(request, response) {
+  await updateAuthenticatedUserPassword(request.user.sub, request.validated.body);
+
+  response.json(
+    createApiResponse(
+      {},
+      "Password updated"
+    )
   );
 }

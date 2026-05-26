@@ -26,6 +26,7 @@ function toPlaceListItem(place) {
     name: place.name,
     slug: place.slug,
     category: place.category,
+    phoneNumber: place.phoneNumber,
     district: place.district,
     province: place.province,
     averageRating: place.averageRating,
@@ -48,6 +49,7 @@ function toPlaceDetail(place) {
     category: place.category,
     description: place.description,
     address: place.address,
+    phoneNumber: place.phoneNumber,
     district: place.district,
     province: place.province,
     latitude: place.latitude,
@@ -230,6 +232,7 @@ export async function createPlaceForUser(userId, payload) {
       category: payload.category,
       description: payload.description,
       address: payload.address,
+      phoneNumber: payload.phoneNumber || null,
       district: payload.district,
       latitude: payload.latitude,
       longitude: payload.longitude,
@@ -273,17 +276,23 @@ export async function updatePlaceForActor(placeId, actor, payload) {
   }
 
   const nextSlug = payload.name ? await generatePlaceSlug(payload.name, place.id) : place.slug;
+  const nextPayload = {
+    ...payload,
+    ...(Object.prototype.hasOwnProperty.call(payload, "phoneNumber")
+      ? { phoneNumber: payload.phoneNumber || null }
+      : {})
+  };
 
   const updatedPlace = await prisma.place.update({
     where: { id: place.id },
     data: {
-      ...payload,
+      ...nextPayload,
       slug: nextSlug,
-      ...(payload.images
+      ...(nextPayload.images
         ? {
             images: {
               deleteMany: {},
-              create: payload.images.map((image, index) => ({
+              create: nextPayload.images.map((image, index) => ({
                 publicId: image.publicId,
                 url: image.url,
                 order: image.order ?? index

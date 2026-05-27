@@ -27,3 +27,13 @@ export const updateUserRoleSchema = z.object({
   }),
   query: z.object({}).optional()
 });
+
+export const rejectPasswordResetRequestSchema = z.object({
+  body: z.object({
+    rejectReason: z.string().trim().max(500).optional().or(z.literal(""))
+  }),
+  params: z.object({
+    id: z.string().min(1)
+  }),
+  query: z.object({}).optional()
+});

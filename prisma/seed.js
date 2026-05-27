@@ -20,6 +20,7 @@ async function main() {
     data: {
       name: "WOW UBON Admin",
       email: adminEmail,
+      phoneNumber: "0800000000",
       passwordHash,
       role: "ADMIN"
     }

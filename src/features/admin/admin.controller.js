@@ -1,4 +1,5 @@
 import { createApiResponse } from "../../lib/createApiResponse.js";
+import { approvePasswordResetRequest, rejectPasswordResetRequest } from "../auth/auth.service.js";
 import {
   activatePlaceByAdmin,
   approvePlaceByAdmin,
@@ -8,7 +9,7 @@ import {
   rejectPlaceByAdmin
 } from "../places/places.service.js";
 import { deleteReviewByAdmin, hideReviewByAdmin, listReviewsForAdmin } from "../reviews/reviews.service.js";
-import { getDashboardSummaryData, listUsersForAdmin, updateUserRoleByAdmin } from "./admin.service.js";
+import { getDashboardSummaryData, listPasswordResetRequestsForAdmin, listUsersForAdmin, updateUserRoleByAdmin } from "./admin.service.js";
 
 export async function getDashboardSummary(_request, response) {
   const summary = await getDashboardSummaryData();
@@ -147,6 +148,42 @@ export async function updateUserRole(request, response) {
         user
       },
       "User role updated"
+    )
+  );
+}
+
+export async function getPasswordResetRequests(_request, response) {
+  const requests = await listPasswordResetRequestsForAdmin();
+
+  response.json(
+    createApiResponse({
+      requests
+    })
+  );
+}
+
+export async function approvePasswordReset(request, response) {
+  const requestRecord = await approvePasswordResetRequest(request.params.id, request.user.sub);
+
+  response.json(
+    createApiResponse(
+      {
+        request: requestRecord
+      },
+      "Password reset request approved"
+    )
+  );
+}
+
+export async function rejectPasswordReset(request, response) {
+  const requestRecord = await rejectPasswordResetRequest(request.params.id, request.user.sub, request.validated.body.rejectReason);
+
+  response.json(
+    createApiResponse(
+      {
+        request: requestRecord
+      },
+      "Password reset request rejected"
     )
   );
 }

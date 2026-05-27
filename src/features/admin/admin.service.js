@@ -47,6 +47,8 @@ const adminUserSelect = {
   id: true,
   name: true,
   email: true,
+  phoneNumber: true,
+  mustChangePassword: true,
   role: true,
   createdAt: true
 };
@@ -55,7 +57,34 @@ const adminUserUpdateSelect = {
   id: true,
   name: true,
   email: true,
+  phoneNumber: true,
+  mustChangePassword: true,
   role: true
+};
+
+const passwordResetRequestSelect = {
+  id: true,
+  emailSnapshot: true,
+  phoneNumberSnapshot: true,
+  status: true,
+  rejectReason: true,
+  requestedAt: true,
+  resolvedAt: true,
+  user: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phoneNumber: true
+    }
+  },
+  admin: {
+    select: {
+      id: true,
+      name: true,
+      email: true
+    }
+  }
 };
 
 export async function getDashboardSummaryData() {
@@ -135,5 +164,12 @@ export function updateUserRoleByAdmin(userId, role) {
     where: { id: userId },
     data: { role },
     select: adminUserUpdateSelect
+  });
+}
+
+export function listPasswordResetRequestsForAdmin() {
+  return prisma.passwordResetRequest.findMany({
+    orderBy: [{ requestedAt: "desc" }],
+    select: passwordResetRequestSelect
   });
 }

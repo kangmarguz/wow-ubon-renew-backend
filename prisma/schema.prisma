@@ -36,18 +36,29 @@ enum AdminPlaceAction {
   ACTIVATE
 }
 
+enum PasswordResetRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
-  id             String   @id @default(cuid())
-  name           String
-  email          String   @unique
-  passwordHash   String
-  role           UserRole @default(USER)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  createdPlaces  Place[]  @relation("CreatedPlaces")
-  approvedPlaces Place[]  @relation("ApprovedPlaces")
-  reviews        Review[]
-  adminActionLogs AdminActionLog[]
+  id                            String                 @id @default(cuid())
+  name                          String
+  email                         String                 @unique
+  phoneNumber                   String?                @unique
+  passwordHash                  String
+  role                          UserRole               @default(USER)
+  mustChangePassword            Boolean                @default(false)
+  lastPasswordResetAt           DateTime?
+  createdAt                     DateTime               @default(now())
+  updatedAt                     DateTime               @updatedAt
+  createdPlaces                 Place[]                @relation("CreatedPlaces")
+  approvedPlaces                Place[]                @relation("ApprovedPlaces")
+  reviews                       Review[]
+  adminActionLogs               AdminActionLog[]
+  passwordResetRequests         PasswordResetRequest[] @relation("PasswordResetRequests")
+  resolvedPasswordResetRequests PasswordResetRequest[] @relation("ResolvedPasswordResetRequests")
 }
 
 model Place {
@@ -114,4 +125,21 @@ model Review {
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([placeId, userId])
+}
+
+model PasswordResetRequest {
+  id                  String                     @id @default(cuid())
+  userId              String
+  emailSnapshot       String
+  phoneNumberSnapshot String
+  status              PasswordResetRequestStatus @default(PENDING)
+  rejectReason        String?
+  requestedAt         DateTime                   @default(now())
+  resolvedAt          DateTime?
+  adminId             String?
+  user                User                       @relation("PasswordResetRequests", fields: [userId], references: [id], onDelete: Cascade)
+  admin               User?                      @relation("ResolvedPasswordResetRequests", fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([status, requestedAt])
 }

@@ -1,5 +1,7 @@
 import { createApiResponse } from "../../lib/createApiResponse.js";
 import {
+  completeAuthenticatedUserPasswordReset,
+  createPasswordResetRequest,
   getAuthenticatedUser,
   loginUser,
   registerUser,
@@ -53,12 +55,38 @@ export async function updateProfile(request, response) {
 }
 
 export async function updatePassword(request, response) {
-  await updateAuthenticatedUserPassword(request.user.sub, request.validated.body);
+  const user = await updateAuthenticatedUserPassword(request.user.sub, request.validated.body);
 
   response.json(
     createApiResponse(
-      {},
+      {
+        user
+      },
       "Password updated"
+    )
+  );
+}
+
+export async function requestPasswordReset(request, response) {
+  await createPasswordResetRequest(request.validated.body);
+
+  response.status(201).json(
+    createApiResponse(
+      {},
+      "ส่งคำขอรีเซ็ตรหัสผ่านเรียบร้อยแล้ว"
+    )
+  );
+}
+
+export async function completePasswordReset(request, response) {
+  const user = await completeAuthenticatedUserPasswordReset(request.user.sub, request.validated.body);
+
+  response.json(
+    createApiResponse(
+      {
+        user
+      },
+      "Password reset completed"
     )
   );
 }

@@ -1,6 +1,6 @@
 import { createApiResponse } from "../../lib/createApiResponse.js";
 import { prisma } from "../../config/prisma.js";
-import { findPlaceByIdForActor, listPlacesByOwner } from "../places/places.service.js";
+import { findPlaceByIdForActor, listPlacesByOwner, updatePlaceVisibilityForOwner } from "../places/places.service.js";
 
 export async function getMyPlaces(request, response) {
   const places = await listPlacesByOwner(request.user.sub);
@@ -43,5 +43,18 @@ export async function getMyPlaceById(request, response) {
     createApiResponse({
       place
     })
+  );
+}
+
+export async function updateMyPlaceVisibility(request, response) {
+  const place = await updatePlaceVisibilityForOwner(request.params.id, request.user.sub, request.validated.body.isActive);
+
+  response.json(
+    createApiResponse(
+      {
+        place
+      },
+      request.validated.body.isActive ? "Place visibility restored" : "Place hidden from public listing"
+    )
   );
 }

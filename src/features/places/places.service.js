@@ -190,8 +190,8 @@ export async function updatePlaceForActor(placeId, actor, payload) {
   const place = await findPlaceOrThrow(placeId, { images: true });
   const { isAdmin, isOwner } = assertActorCanAccessPlace(place, actor);
 
-  if (!isAdmin && !["PENDING", "REJECTED", "APPROVED"].includes(place.status)) {
-    throw createHttpError(403, "You can only edit your own place before it is archived");
+  if (!isAdmin && !["PENDING", "REJECTED"].includes(place.status)) {
+    throw createHttpError(403, "You can only edit your own place while it is pending or rejected");
   }
 
   const nextSlug = payload.name ? await generatePlaceSlug(payload.name, place.id) : place.slug;
@@ -231,6 +231,30 @@ export async function updatePlaceForActor(placeId, actor, payload) {
     include: {
       images: placeCoverImageInclude.images
     }
+  });
+
+  return toPlaceListItem(updatedPlace);
+}
+
+export async function updatePlaceVisibilityForOwner(placeId, ownerId, isActive) {
+  const place = await findPlaceOrThrow(placeId, {
+    images: placeCoverImageInclude.images
+  });
+
+  if (place.createdById !== ownerId) {
+    throw createHttpError(403, "Forbidden");
+  }
+
+  if (place.status !== "APPROVED") {
+    throw createHttpError(400, "Only approved places can change visibility");
+  }
+
+  const updatedPlace = await prisma.place.update({
+    where: { id: place.id },
+    data: {
+      isActive
+    },
+    include: placeCoverImageInclude
   });
 
   return toPlaceListItem(updatedPlace);

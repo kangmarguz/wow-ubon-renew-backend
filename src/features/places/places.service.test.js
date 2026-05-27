@@ -119,7 +119,7 @@ describe("places.service", () => {
     prismaMock.place.findUnique.mockResolvedValue({
       id: "place-1",
       slug: "old-slug",
-      status: "APPROVED",
+      status: "REJECTED",
       createdById: "user-1",
       images: [
         { publicId: "keep-id" },

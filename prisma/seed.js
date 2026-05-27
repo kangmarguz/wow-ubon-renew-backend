@@ -4,7 +4,7 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
 async function main() {
-  const adminEmail = "admin@wowubon.local";
+  const adminEmail = "admin@email.com";
   const existingAdmin = await prisma.user.findUnique({
     where: { email: adminEmail }
   });
@@ -18,7 +18,7 @@ async function main() {
 
   await prisma.user.create({
     data: {
-      name: "WOW UBON Admin",
+      name: "WOW-UBON Admin",
       email: adminEmail,
       phoneNumber: "0800000000",
       passwordHash,

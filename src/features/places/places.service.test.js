@@ -38,6 +38,7 @@ const {
   createPlaceForUser,
   deactivatePlaceByAdmin,
   rejectPlaceByAdmin,
+  updatePlaceVisibilityForOwner,
   updatePlaceForActor
 } = await import("./places.service.js");
 
@@ -193,6 +194,97 @@ describe("places.service", () => {
         })
       })
     );
+  });
+
+  it("blocks owners from editing approved places", async () => {
+    prismaMock.place.findUnique.mockResolvedValue({
+      id: "place-1",
+      slug: "old-slug",
+      status: "APPROVED",
+      createdById: "user-1",
+      images: []
+    });
+
+    await expect(
+      updatePlaceForActor(
+        "place-1",
+        { sub: "user-1", role: "USER" },
+        {
+          name: "สถานที่ใหม่"
+        }
+      )
+    ).rejects.toMatchObject({
+      statusCode: 403,
+      message: "You can only edit your own place while it is pending or rejected"
+    });
+  });
+
+  it("allows owners to hide approved places from the public listing", async () => {
+    prismaMock.place.findUnique.mockResolvedValue({
+      id: "place-1",
+      slug: "old-slug",
+      name: "สถานที่เดิม",
+      status: "APPROVED",
+      isActive: true,
+      category: "RESTAURANT",
+      phoneNumber: null,
+      district: "เมืองอุบลราชธานี",
+      province: "Ubon Ratchathani",
+      averageRating: 4.6,
+      reviewCount: 12,
+      latitude: 15.24,
+      longitude: 104.84,
+      createdById: "user-1",
+      createdAt: new Date("2026-05-26T00:00:00.000Z"),
+      updatedAt: new Date("2026-05-26T01:00:00.000Z"),
+      images: [{ url: "https://example.com/cover.jpg", order: 0 }]
+    });
+    prismaMock.place.update.mockResolvedValue({
+      id: "place-1",
+      slug: "old-slug",
+      name: "สถานที่เดิม",
+      status: "APPROVED",
+      isActive: false,
+      category: "RESTAURANT",
+      phoneNumber: null,
+      district: "เมืองอุบลราชธานี",
+      province: "Ubon Ratchathani",
+      averageRating: 4.6,
+      reviewCount: 12,
+      latitude: 15.24,
+      longitude: 104.84,
+      createdById: "user-1",
+      createdAt: new Date("2026-05-26T00:00:00.000Z"),
+      updatedAt: new Date("2026-05-26T01:00:00.000Z"),
+      images: [{ url: "https://example.com/cover.jpg", order: 0 }]
+    });
+
+    const result = await updatePlaceVisibilityForOwner("place-1", "user-1", false);
+
+    expect(prismaMock.place.update).toHaveBeenCalledWith({
+      where: { id: "place-1" },
+      data: {
+        isActive: false
+      },
+      include: expect.any(Object)
+    });
+    expect(result.isActive).toBe(false);
+  });
+
+  it("blocks visibility changes for non-approved places", async () => {
+    prismaMock.place.findUnique.mockResolvedValue({
+      id: "place-1",
+      slug: "old-slug",
+      status: "PENDING",
+      isActive: true,
+      createdById: "user-1",
+      images: []
+    });
+
+    await expect(updatePlaceVisibilityForOwner("place-1", "user-1", false)).rejects.toMatchObject({
+      statusCode: 400,
+      message: "Only approved places can change visibility"
+    });
   });
 
   it("writes an audit log when approving a place", async () => {

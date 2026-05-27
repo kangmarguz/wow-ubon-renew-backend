@@ -43,6 +43,21 @@ const recentReviewSelect = {
   }
 };
 
+const recentPasswordResetRequestSelect = {
+  id: true,
+  status: true,
+  requestedAt: true,
+  rejectReason: true,
+  user: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phoneNumber: true
+    }
+  }
+};
+
 const adminUserSelect = {
   id: true,
   name: true,
@@ -96,8 +111,10 @@ export async function getDashboardSummaryData() {
     hiddenReviews,
     totalUsers,
     adminUsers,
+    pendingPasswordResetRequests,
     recentPendingPlaces,
-    recentReviews
+    recentReviews,
+    recentPasswordResetRequests
   ] = await Promise.all([
     prisma.place.count({ where: pendingPlaceWhere }),
     prisma.place.count({ where: approvedPlaceWhere }),
@@ -122,6 +139,11 @@ export async function getDashboardSummaryData() {
         role: "ADMIN"
       }
     }),
+    prisma.passwordResetRequest.count({
+      where: {
+        status: "PENDING"
+      }
+    }),
     prisma.place.findMany({
       where: pendingPlaceWhere,
       orderBy: {
@@ -136,6 +158,16 @@ export async function getDashboardSummaryData() {
       },
       take: 5,
       select: recentReviewSelect
+    }),
+    prisma.passwordResetRequest.findMany({
+      where: {
+        status: "PENDING"
+      },
+      orderBy: {
+        requestedAt: "desc"
+      },
+      take: 5,
+      select: recentPasswordResetRequestSelect
     })
   ]);
 
@@ -147,8 +179,10 @@ export async function getDashboardSummaryData() {
     hiddenReviews,
     totalUsers,
     adminUsers,
+    pendingPasswordResetRequests,
     recentPendingPlaces,
-    recentReviews
+    recentReviews,
+    recentPasswordResetRequests
   };
 }
 

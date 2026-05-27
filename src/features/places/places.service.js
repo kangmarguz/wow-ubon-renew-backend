@@ -190,10 +190,6 @@ export async function updatePlaceForActor(placeId, actor, payload) {
   const place = await findPlaceOrThrow(placeId, { images: true });
   const { isAdmin, isOwner } = assertActorCanAccessPlace(place, actor);
 
-  if (!isAdmin && !["PENDING", "REJECTED"].includes(place.status)) {
-    throw createHttpError(403, "You can only edit your own place while it is pending or rejected");
-  }
-
   const nextSlug = payload.name ? await generatePlaceSlug(payload.name, place.id) : place.slug;
   const nextPayload = normalizePlacePayload(payload);
 
@@ -249,10 +245,15 @@ export async function updatePlaceVisibilityForOwner(placeId, ownerId, isActive) 
     throw createHttpError(400, "Only approved places can change visibility");
   }
 
+  if (isActive && place.hiddenByAdmin) {
+    throw createHttpError(403, "This place was hidden by an admin and cannot be reactivated by the owner");
+  }
+
   const updatedPlace = await prisma.place.update({
     where: { id: place.id },
     data: {
-      isActive
+      isActive,
+      hiddenByAdmin: false
     },
     include: placeCoverImageInclude
   });
@@ -368,7 +369,8 @@ export async function deactivatePlaceByAdmin(placeId, adminId) {
     const updatedPlace = await tx.place.update({
       where: { id: place.id },
       data: {
-        isActive: false
+        isActive: false,
+        hiddenByAdmin: true
       }
     });
 
@@ -390,6 +392,7 @@ export async function activatePlaceByAdmin(placeId, adminId) {
       where: { id: place.id },
       data: {
         isActive: true,
+        hiddenByAdmin: false,
         status: "PENDING",
         rejectionReason: null,
         approvedAt: null,

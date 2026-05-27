@@ -74,6 +74,7 @@ model Place {
   latitude        Float
   longitude       Float
   isActive        Boolean       @default(true)
+  hiddenByAdmin   Boolean       @default(false)
   status          PlaceStatus   @default(PENDING)
   rejectionReason String?
   averageRating   Float         @default(0)

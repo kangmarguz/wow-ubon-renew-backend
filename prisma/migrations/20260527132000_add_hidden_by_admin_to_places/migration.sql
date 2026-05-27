@@ -1,0 +1,2 @@
+ALTER TABLE "Place"
+ADD COLUMN "hiddenByAdmin" BOOLEAN NOT NULL DEFAULT false;
